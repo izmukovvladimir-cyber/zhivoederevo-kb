@@ -7,7 +7,8 @@
  *
  * Fires into Yandex Metrika:
  *   read_75    once per page, when the bottom of the viewport passes 75% of the article body
- *   cta_click  on a click of a CTA link: t.me / telegram.me, ?start=, /product/, any utm_ param;
+ *   cta_click  on a click of a CTA link: t.me / telegram.me, ?start=, /product/, any utm_ param,
+ *              or any link inside an element with class "cta";
  *              params {slug} so the report can split clicks per article
  * Both goals must exist in the counter as "JavaScript event" goals with identifiers
  * read_75 and cta_click, otherwise Metrika drops the hits silently.
@@ -89,6 +90,16 @@
     return false;
   }
 
+  // a link inside the article's CTA block (class token "cta") is a CTA whatever its URL:
+  // the main button may lead to a plain shop address that no URL pattern above matches
+  function inCtaBox(node) {
+    for (var n = node; n && n !== doc; n = n.parentNode) {
+      var cls = typeof n.className === "string" ? n.className : "";
+      if ((" " + cls + " ").indexOf(" cta ") !== -1) return true;
+    }
+    return false;
+  }
+
   doc.addEventListener("click", function (ev) {
     var node = ev.target;
     while (node && node !== doc && !(node.tagName && node.tagName.toUpperCase() === "A")) {
@@ -96,6 +107,6 @@
     }
     if (!node || node === doc) return;
     var href = node.getAttribute("href") || "";
-    if (href && isCta(href)) goal("cta_click", { slug: slug() });
+    if (href && (isCta(href) || inCtaBox(node))) goal("cta_click", { slug: slug() });
   }, true);
 })();
